@@ -20,7 +20,8 @@ export const initDB = async () => {
       )
     `);
 
-    console.log("Database Connected Successfully!");
+    const time = await pool.query("SELECT NOW()");
+    console.log("Database connected successfully: ", time.rows[0].now);
   } catch (error) {
     console.error("Database Initialization Failed:", error);
     throw error;

@@ -1,7 +1,8 @@
 import { pool } from "../../config/db";
 import { passwordHelper } from "../../utils/passwordHelper";
+import type { IUser } from "./auth.interface";
 
-const insertUser = async (payload: any) => {
+const insertUser = async (payload: IUser) => {
   const { name, email, password, role } = payload;
 
   const hashedPassword = await passwordHelper.hashPassword(password);
@@ -19,6 +20,20 @@ const insertUser = async (payload: any) => {
   return result.rows[0];
 };
 
+const findUserByEmail = async (email: string) => {
+  const result = await pool.query(
+    `
+    SELECT id, name, email, password, role
+    FROM users
+    WHERE email = $1
+    `,
+    [email],
+  );
+
+  return result.rows[0] ?? null;
+};
+
 export const authRepository = {
   insertUser,
+  findUserByEmail,
 };

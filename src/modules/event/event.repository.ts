@@ -1,24 +1,16 @@
-import { Result } from "pg";
 import { pool } from "../../config/db";
 import type { IEvent } from "./event.interface";
 
-const insertEvent = async (payload: IEvent, organizerId: number) => {
-  const {
-    title,
-    description,
-    category,
-    date,
-    location,
-    total_seats,
-    available_seats,
-    price,
-  } = payload;
+const insertEvent = async (payload: IEvent, organizerId: string) => {
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
 
   const result = await pool.query(
     `
-        INSERT INTO events(title,description,category,date,location,total_seats,available_seats,price, organizer_id)
-        VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *
-        `,
+    INSERT INTO events(title, description, category, date, location, total_seats, available_seats, price, organizer_id)
+    VALUES($1, $2, $3, $4, $5, $6, $6, $7, $8)
+    RETURNING *
+    `,
     [
       title,
       description,
@@ -26,7 +18,6 @@ const insertEvent = async (payload: IEvent, organizerId: number) => {
       date,
       location,
       total_seats,
-      available_seats,
       price,
       organizerId,
     ],
@@ -61,56 +52,75 @@ const findAllEvents = async (search?: string) => {
 const findEventByID = async (id: string) => {
   const result = await pool.query(
     `
-    SELECT * FROM events
-    WHERE id=$1
+    SELECT
+      e.*,
+      json_build_object(
+        'id', u.id,
+        'name', u.name,
+        'email', u.email
+      ) AS organizer
+    FROM events e
+    INNER JOIN users u
+    ON e.organizer_id = u.id
+    WHERE e.id = $1
     `,
     [id],
   );
 
-  return result.rows[0];
+  return result.rows[0] ?? null;
 };
 
-const updateEventById = async (payload: Partial<IEvent>, id: string) => {
-  const {
-    title,
-    description,
-    category,
-    date,
-    location,
-    total_seats,
-    available_seats,
-    price,
-  } = payload;
+const countSoldTickets = async (eventId: string) => {
+  const result = await pool.query(
+    `
+    SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+    FROM bookings
+    WHERE event_id = $1
+    AND status = 'confirmed'
+    `,
+    [eventId],
+  );
+
+  return Number(result.rows[0].sold);
+};
+
+const countConfirmedBookings = async (eventId: string) => {
+  const result = await pool.query(
+    `
+    SELECT COUNT(*) FROM bookings
+    WHERE event_id = $1
+    AND status = 'confirmed'
+    `,
+    [eventId],
+  );
+
+  return Number(result.rows[0].count);
+};
+
+const updateEventById = async (
+  payload: Record<string, unknown>,
+  id: string,
+) => {
+  const columns = Object.keys(payload);
+
+  if (columns.length === 0) {
+    return null;
+  }
+
+  const setClause = columns
+    .map((column, index) => `${column} = $${index + 1}`)
+    .join(", ");
+
+  const values = columns.map((column) => payload[column]);
 
   const result = await pool.query(
     `
     UPDATE events
-    SET
-
-      title = COALESCE($1, title),
-      description = COALESCE($2, description),
-      category = COALESCE($3, category),
-      date = COALESCE($4, date),
-      location = COALESCE($5, location),
-      total_seats = COALESCE($6, total_seats),
-      available_seats = COALESCE($7, available_seats),
-      price = COALESCE($8, price),
-      updated_at = NOW()
-
-    WHERE id = $9
+    SET ${setClause}, updated_at = NOW()
+    WHERE id = $${columns.length + 1}
     RETURNING *
     `,
-    [
-      title ?? null,
-      description ?? null,
-      category ?? null,
-      date ?? null,
-      location ?? null,
-      total_seats ?? null,
-      available_seats ?? null,
-      price ?? null,
-      id,
-    ],
+    [...values, id],
   );
 
   return result.rows[0] ?? null;
@@ -133,6 +143,8 @@ export const eventRepository = {
   insertEvent,
   findAllEvents,
   findEventByID,
+  countSoldTickets,
+  countConfirmedBookings,
   updateEventById,
   deleteEventById,
 };

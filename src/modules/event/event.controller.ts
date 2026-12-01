@@ -1,10 +1,15 @@
 import type { Request, Response } from "express";
 import { eventService } from "./event.service";
 import sendResponse from "../../utils/sendResponse";
+import sendErrorResponse from "../../utils/sendErrorResponse";
+import parseId from "../../utils/parseId";
 
 const createEvent = async (req: Request, res: Response) => {
   try {
-    const result = await eventService.createEventIntoDB(req.body, req.user?.id);
+    const result = await eventService.createEventIntoDB(
+      req.body,
+      req.user?.id,
+    );
 
     sendResponse(res, {
       statusCode: 201,
@@ -13,12 +18,7 @@ const createEvent = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error: any) {
-    sendResponse(res, {
-      statusCode: 500,
-      success: false,
-      message: error.message,
-      error: error,
-    });
+    sendErrorResponse(res, error);
   }
 };
 
@@ -35,19 +35,15 @@ const getAllEvents = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error: any) {
-    sendResponse(res, {
-      statusCode: 500,
-      success: false,
-      message: error.message,
-      error: error,
-    });
+    sendErrorResponse(res, error);
   }
 };
 
 const getSingleEvent = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const result = await eventService.getSingleEventFromDB(id as string);
+    const id = parseId(req.params.id);
+
+    const result = await eventService.getSingleEventFromDB(id);
 
     sendResponse(res, {
       statusCode: 200,
@@ -56,22 +52,18 @@ const getSingleEvent = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error: any) {
-    sendResponse(res, {
-      statusCode: 500,
-      success: false,
-      message: error.message,
-      error: error,
-    });
+    sendErrorResponse(res, error);
   }
 };
 
 const updateSingleEvent = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = parseId(req.params.id);
 
     const result = await eventService.updateSingleEventFromDB(
       req.body,
-      id as string,
+      id,
+      req.user?.id,
     );
 
     sendResponse(res, {
@@ -81,32 +73,24 @@ const updateSingleEvent = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error: any) {
-    sendResponse(res, {
-      statusCode: 500,
-      success: false,
-      message: error.message,
-      error: error,
-    });
+    sendErrorResponse(res, error);
   }
 };
 
 const deleteEvent = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const result = await eventService.deleteEventFromDB(id as string);
+    const id = parseId(req.params.id);
+
+    const result = await eventService.deleteEventFromDB(id, req.user?.id);
 
     sendResponse(res, {
       statusCode: 200,
       success: true,
       message: "Event deleted successfully",
+      data: result,
     });
   } catch (error: any) {
-    sendResponse(res, {
-      statusCode: 500,
-      success: false,
-      message: error.message,
-      error: error,
-    });
+    sendErrorResponse(res, error);
   }
 };
 

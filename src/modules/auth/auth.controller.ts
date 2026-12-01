@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { authService } from "./auth.service";
 import sendResponse from "../../utils/sendResponse";
+import sendErrorResponse from "../../utils/sendErrorResponse";
 
 const createUser = async (req: Request, res: Response) => {
   try {
@@ -9,16 +10,11 @@ const createUser = async (req: Request, res: Response) => {
     sendResponse(res, {
       statusCode: 201,
       success: true,
-      message: "User created",
+      message: "User registered successfully",
       data: result,
     });
   } catch (error: any) {
-    sendResponse(res, {
-      statusCode: 500,
-      success: false,
-      message: error.message,
-      error: error,
-    });
+    sendErrorResponse(res, error);
   }
 };
 
@@ -34,16 +30,11 @@ const loginUser = async (req: Request, res: Response) => {
     sendResponse(res, {
       statusCode: 200,
       success: true,
-      message: "User logged in successfully",
-      data: { user, token },
+      message: "Login successful",
+      data: { token, user },
     });
   } catch (error: any) {
-    sendResponse(res, {
-      statusCode: 500,
-      success: false,
-      message: error.message,
-      error: error,
-    });
+    sendErrorResponse(res, error);
   }
 };
 

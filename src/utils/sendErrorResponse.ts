@@ -1,0 +1,18 @@
+import type { Response } from "express";
+import AppError from "../middlewares/AppError";
+import sendResponse from "./sendResponse";
+
+const sendErrorResponse = (res: Response, error: any) => {
+  const isKnown = error instanceof AppError;
+  const statusCode = isKnown ? error.statusCode : 500;
+  const message = isKnown ? error.message : "Internal Server Error";
+
+  sendResponse(res, {
+    statusCode,
+    success: false,
+    message,
+    errors: [{ field: "", message }],
+  });
+};
+
+export default sendErrorResponse;

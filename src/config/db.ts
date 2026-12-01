@@ -53,7 +53,7 @@ export const initDB = async () => {
       id SERIAL PRIMARY KEY,
 
       event_id INT NOT NULL
-        REFERENCES events(id) ON DELETE RESTRICT,
+        REFERENCES events(id) ON DELETE CASCADE,
 
       attendee_id INT NOT NULL
         REFERENCES users(id) ON DELETE CASCADE,

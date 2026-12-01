@@ -1,8 +1,42 @@
-import type { Response } from "express";
 import { eventRepository } from "./event.repository";
-import type { IEvent } from "./event.interface";
+import type { IEvent, TUpdateEvent } from "./event.interface";
+import AppError from "../../middlewares/AppError";
 
-const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
+const CREATE_FIELDS = [
+  "title",
+  "description",
+  "category",
+  "date",
+  "location",
+  "total_seats",
+  "price",
+] as const;
+
+const UPDATE_FIELDS = [
+  "title",
+  "description",
+  "category",
+  "date",
+  "location",
+  "total_seats",
+  "price",
+] as const;
+
+const createEventIntoDB = async (payload: IEvent, organizerId: string) => {
+  for (const field of CREATE_FIELDS) {
+    if (payload[field] === undefined || payload[field] === null) {
+      throw new AppError(400, `${field} is required`);
+    }
+  }
+
+  if (Number(payload.total_seats) <= 0) {
+    throw new AppError(400, "total_seats must be greater than 0");
+  }
+
+  if (Number(payload.price) < 0) {
+    throw new AppError(400, "price must be 0 or greater");
+  }
+
   const result = await eventRepository.insertEvent(payload, organizerId);
 
   return result;
@@ -16,33 +50,93 @@ const getSingleEventFromDB = async (id: string) => {
   const result = await eventRepository.findEventByID(id);
 
   if (!result) {
-    throw new Error("Event not found");
+    throw new AppError(404, "Event not found");
   }
 
   return result;
 };
 
 const updateSingleEventFromDB = async (
-  payload: Partial<IEvent>,
+  payload: TUpdateEvent,
   id: string,
+  userId: string,
 ) => {
-  const result = await eventRepository.updateEventById(payload, id);
+  const existing = await eventRepository.findEventByID(id);
+
+  if (!existing) {
+    throw new AppError(404, "Event not found");
+  }
+
+  if (Number(existing.organizer_id) !== Number(userId)) {
+    throw new AppError(403, "Forbidden: You don't own this event");
+  }
+
+  const updates: Record<string, unknown> = {};
+
+  for (const field of UPDATE_FIELDS) {
+    if (payload[field] !== undefined) {
+      updates[field] = payload[field];
+    }
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new AppError(400, "At least one field is required to update");
+  }
+
+  if (updates.total_seats !== undefined) {
+    const totalSeats = Number(updates.total_seats);
+
+    if (totalSeats <= 0) {
+      throw new AppError(400, "total_seats must be greater than 0");
+    }
+
+    const sold = await eventRepository.countSoldTickets(id);
+    const availableSeats = totalSeats - sold;
+
+    if (availableSeats < 0) {
+      throw new AppError(
+        400,
+        "total_seats cannot be lower than tickets already sold",
+      );
+    }
+
+    updates.total_seats = totalSeats;
+    updates.available_seats = availableSeats;
+  }
+
+  if (updates.price !== undefined && Number(updates.price) < 0) {
+    throw new AppError(400, "price must be 0 or greater");
+  }
+
+  const result = await eventRepository.updateEventById(updates, id);
 
   if (!result) {
-    throw new Error("Event not found");
+    throw new AppError(404, "Event not found");
   }
 
   return result;
 };
 
-const deleteEventFromDB = async (id: string) => {
-  const result = await eventRepository.deleteEventById(id);
+const deleteEventFromDB = async (id: string, userId: string) => {
+  const existing = await eventRepository.findEventByID(id);
 
-  if (!result) {
-    throw new Error("Event not found");
+  if (!existing) {
+    throw new AppError(404, "Event not found");
   }
 
-  return result;
+  if (Number(existing.organizer_id) !== Number(userId)) {
+    throw new AppError(403, "Forbidden: You don't own this event");
+  }
+
+  const confirmedBookings = await eventRepository.countConfirmedBookings(id);
+
+  if (confirmedBookings > 0) {
+    throw new AppError(400, "Event has confirmed bookings and cannot be deleted");
+  }
+
+  await eventRepository.deleteEventById(id);
+
+  return null;
 };
 
 export const eventService = {

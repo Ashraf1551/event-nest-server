@@ -93,7 +93,8 @@ const updateEventById = async (payload: IEvent, id: string) => {
       location = COALESCE($5, location),
       total_seats = COALESCE($6, total_seats),
       available_seats = COALESCE($7, available_seats),
-      price = COALESCE($8, price)
+      price = COALESCE($8, price),
+      updated_at = NOW()
 
     WHERE id = $9
     RETURNING *

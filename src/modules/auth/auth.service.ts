@@ -40,7 +40,7 @@ const loginUserIntoDB = async (payload: {
     role: user.role,
   };
 
-  const token = jwtHelper.generateToken({ jwtPayload });
+  const token = jwtHelper.generateToken(jwtPayload);
 
   delete user.password;
 

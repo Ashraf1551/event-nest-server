@@ -2,8 +2,8 @@ import type { Response } from "express";
 import { eventRepository } from "./event.repository";
 import type { IEvent } from "./event.interface";
 
-const createEventIntoDB = async (payload: IEvent) => {
-  const result = await eventRepository.insertEvent(payload);
+const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
+  const result = await eventRepository.insertEvent(payload, organizerId);
 
   return result;
 };
@@ -22,7 +22,10 @@ const getSingleEventFromDB = async (id: string) => {
   return result;
 };
 
-const updateSingleEventFromDB = async (payload: IEvent, id: string) => {
+const updateSingleEventFromDB = async (
+  payload: Partial<IEvent>,
+  id: string,
+) => {
   const result = await eventRepository.updateEventById(payload, id);
 
   if (!result) {

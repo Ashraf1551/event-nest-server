@@ -2,7 +2,7 @@ import { Result } from "pg";
 import { pool } from "../../config/db";
 import type { IEvent } from "./event.interface";
 
-const insertEvent = async (payload: IEvent) => {
+const insertEvent = async (payload: IEvent, organizerId: number) => {
   const {
     title,
     description,
@@ -16,8 +16,8 @@ const insertEvent = async (payload: IEvent) => {
 
   const result = await pool.query(
     `
-        INSERT INTO events(title,description,category,date,location,total_seats,available_seats,price)
-        VALUES($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *
+        INSERT INTO events(title,description,category,date,location,total_seats,available_seats,price, organizer_id)
+        VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *
         `,
     [
       title,
@@ -28,6 +28,7 @@ const insertEvent = async (payload: IEvent) => {
       total_seats,
       available_seats,
       price,
+      organizerId,
     ],
   );
 
@@ -69,7 +70,7 @@ const findEventByID = async (id: string) => {
   return result.rows[0];
 };
 
-const updateEventById = async (payload: IEvent, id: string) => {
+const updateEventById = async (payload: Partial<IEvent>, id: string) => {
   const {
     title,
     description,

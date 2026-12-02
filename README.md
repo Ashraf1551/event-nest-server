@@ -10,7 +10,7 @@ Users register as either an `attendee` or an `organizer`. Organizers create and 
 
 ## Interview Video
 
-> **TODO:** add the interview video link here.
+**Interview video:** https://drive.google.com/drive/folders/1B7y4A89fHOdGP4M7FGrOG-kT2cGybRJ6?usp=sharing
 
 ## Tech Stack
 

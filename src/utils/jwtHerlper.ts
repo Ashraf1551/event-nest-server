@@ -3,11 +3,9 @@ import jwt from "jsonwebtoken";
 import config from "../config/env";
 
 const generateToken = (payload: JwtPayload) => {
-  const options: SignOptions = {
-    expiresIn: config.jwt_expires_in as NonNullable<SignOptions["expiresIn"]>,
-  };
-
-  return jwt.sign(payload, config.jwt_secret, options);
+  return jwt.sign(payload, config.jwt_secret, {
+    expiresIn: "7d",
+  });
 };
 
 const verifyToken = (token: string) => {

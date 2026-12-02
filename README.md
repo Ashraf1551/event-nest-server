@@ -6,7 +6,7 @@ Users register as either an `attendee` or an `organizer`. Organizers create and 
 
 ## Live Deployment
 
-> **TODO:** add the deployed base URL here (e.g. `https://event-nest-server.onrender.com`).
+**https://event-nest-server.onrender.com** — base URL `https://event-nest-server.onrender.com/api/v1`
 
 ## Interview Video
 
@@ -68,12 +68,12 @@ src/
 
 ## Environment Variables
 
-| Variable         | Required | Description                                                | Example                                      |
-| ---------------- | :------: | ---------------------------------------------------------- | -------------------------------------------- |
-| `PORT`           |    No    | Port the HTTP server listens on                            | `5000`                                       |
-| `DATABASE_URL`   |   Yes    | PostgreSQL connection string                               | `postgresql://user:pass@host:5432/db`        |
-| `JWT_SECRET`     |   Yes    | Secret used to sign and verify JWTs                       | `a-long-random-string`                       |
-| `JWT_EXPIRES_IN` |    No    | Token lifetime (defaults to `7d`)                          | `7d`                                         |
+| Variable         | Required | Description                         | Example                               |
+| ---------------- | :------: | ----------------------------------- | ------------------------------------- |
+| `PORT`           |    No    | Port the HTTP server listens on     | `5000`                                |
+| `DATABASE_URL`   |   Yes    | PostgreSQL connection string        | `postgresql://user:pass@host:5432/db` |
+| `JWT_SECRET`     |   Yes    | Secret used to sign and verify JWTs | `a-long-random-string`                |
+| `JWT_EXPIRES_IN` |    No    | Token lifetime (defaults to `7d`)   | `7d`                                  |
 
 See [`.env.example`](./.env.example) for a template.
 
@@ -114,13 +114,15 @@ Error responses:
 
 ## API Endpoints
 
-Base path: `/api/v1`
+All routes below are relative to the base path `/api/v1`, except the health check, which is mounted at the server root.
 
 ### Health
 
 | Method | Path | Auth | Description             |
 | ------ | ---- | :--: | ----------------------- |
 | `GET`  | `/`  |  No  | Service identifier ping |
+
+Live: `GET https://event-nest-server.onrender.com/`
 
 **Response `200`**
 
@@ -136,12 +138,12 @@ Register a new user.
 
 **Body**
 
-| Field      | Type   | Required | Notes                                   |
-| ---------- | ------ | :------: | --------------------------------------- |
-| `name`     | string |   Yes    |                                          |
-| `email`    | string |   Yes    | Must be unique                           |
-| `password` | string |   Yes    | Hashed with bcrypt before storage        |
-| `role`     | string |    No    | `attendee` (default) or `organizer`      |
+| Field      | Type   | Required | Notes                               |
+| ---------- | ------ | :------: | ----------------------------------- |
+| `name`     | string |   Yes    |                                     |
+| `email`    | string |   Yes    | Must be unique                      |
+| `password` | string |   Yes    | Hashed with bcrypt before storage   |
+| `role`     | string |    No    | `attendee` (default) or `organizer` |
 
 ```json
 {
@@ -175,7 +177,12 @@ Authenticate and receive a JWT.
   "message": "Login successful",
   "data": {
     "token": "<jwt>",
-    "user": { "id": 1, "name": "Ashraf", "email": "ashraf@example.com", "role": "organizer" }
+    "user": {
+      "id": 1,
+      "name": "Ashraf",
+      "email": "ashraf@example.com",
+      "role": "organizer"
+    }
   }
 }
 ```
@@ -190,8 +197,8 @@ List all events (public).
 
 **Query**
 
-| Param    | Type   | Required | Description                          |
-| -------- | ------ | :------: | ------------------------------------ |
+| Param    | Type   | Required | Description                                 |
+| -------- | ------ | :------: | ------------------------------------------- |
 | `search` | string |    No    | Case-insensitive match on title/description |
 
 **Response `200`** — array of events ordered by newest first.
@@ -230,15 +237,15 @@ Create an event. **Role:** `organizer`.
 
 **Body**
 
-| Field         | Type   | Required | Notes                    |
-| ------------- | ------ | :------: | ------------------------ |
-| `title`       | string |   Yes    |                          |
-| `description` | string |   Yes    |                          |
-| `category`    | string |   Yes    |                          |
-| `date`        | string |   Yes    | ISO timestamp            |
-| `location`    | string |   Yes    |                          |
-| `total_seats` | number |   Yes    | Must be `> 0`            |
-| `price`       | number |   Yes    | Must be `>= 0`           |
+| Field         | Type   | Required | Notes          |
+| ------------- | ------ | :------: | -------------- |
+| `title`       | string |   Yes    |                |
+| `description` | string |   Yes    |                |
+| `category`    | string |   Yes    |                |
+| `date`        | string |   Yes    | ISO timestamp  |
+| `location`    | string |   Yes    |                |
+| `total_seats` | number |   Yes    | Must be `> 0`  |
+| `price`       | number |   Yes    | Must be `>= 0` |
 
 `available_seats` is initialized to `total_seats`.
 
@@ -278,10 +285,10 @@ Book tickets for an event.
 
 **Body**
 
-| Field           | Type   | Required | Notes               |
-| --------------- | ------ | :------: | ------------------- |
-| `event_id`      | number |   Yes    |                     |
-| `tickets_booked`| number |   Yes    | Integer `>= 1`      |
+| Field            | Type   | Required | Notes          |
+| ---------------- | ------ | :------: | -------------- |
+| `event_id`       | number |   Yes    |                |
+| `tickets_booked` | number |   Yes    | Integer `>= 1` |
 
 `total_price` is computed as `event.price × tickets_booked`. Seats are decremented atomically; the request fails if not enough seats remain.
 
@@ -320,17 +327,17 @@ Cancel one of the current user's bookings. Seats are restored to the event.
 
 ## Database Schema
 
-| Table      | Key columns                                                                                   |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| `users`    | `id`, `name`, `email` (unique), `password`, `role` (`attendee`/`organizer`), timestamps         |
+| Table      | Key columns                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `users`    | `id`, `name`, `email` (unique), `password`, `role` (`attendee`/`organizer`), timestamps                                                          |
 | `events`   | `id`, `title`, `description`, `category`, `date`, `location`, `total_seats`, `available_seats`, `price`, `organizer_id` → `users.id`, timestamps |
-| `bookings` | `id`, `event_id` → `events.id`, `attendee_id` → `users.id`, `tickets_booked`, `total_price`, `status` (`confirmed`/`cancelled`), timestamps |
+| `bookings` | `id`, `event_id` → `events.id`, `attendee_id` → `users.id`, `tickets_booked`, `total_price`, `status` (`confirmed`/`cancelled`), timestamps      |
 
 Foreign keys cascade on delete. Seats are constrained so `0 <= available_seats <= total_seats`.
 
 ## Scripts
 
-| Command       | Description                                    |
-| ------------- | ---------------------------------------------- |
-| `npm run dev` | Start the dev server with watch mode (`tsx`)   |
-| `npm test`    | Placeholder — no test suite configured yet     |
+| Command       | Description                                  |
+| ------------- | -------------------------------------------- |
+| `npm run dev` | Start the dev server with watch mode (`tsx`) |
+| `npm test`    | Placeholder — no test suite configured yet   |

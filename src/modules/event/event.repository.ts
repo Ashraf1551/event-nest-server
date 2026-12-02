@@ -101,26 +101,44 @@ const updateEventById = async (
   payload: Record<string, unknown>,
   id: string,
 ) => {
-  const columns = Object.keys(payload);
-
-  if (columns.length === 0) {
-    return null;
-  }
-
-  const setClause = columns
-    .map((column, index) => `${column} = $${index + 1}`)
-    .join(", ");
-
-  const values = columns.map((column) => payload[column]);
+  const {
+    title,
+    description,
+    category,
+    date,
+    location,
+    total_seats,
+    available_seats,
+    price,
+  } = payload;
 
   const result = await pool.query(
     `
     UPDATE events
-    SET ${setClause}, updated_at = NOW()
-    WHERE id = $${columns.length + 1}
+    SET
+      title = COALESCE($1, title),
+      description = COALESCE($2, description),
+      category = COALESCE($3, category),
+      date = COALESCE($4, date),
+      location = COALESCE($5, location),
+      total_seats = COALESCE($6, total_seats),
+      available_seats = COALESCE($7, available_seats),
+      price = COALESCE($8, price),
+      updated_at = NOW()
+    WHERE id = $9
     RETURNING *
     `,
-    [...values, id],
+    [
+      title,
+      description,
+      category,
+      date,
+      location,
+      total_seats,
+      available_seats,
+      price,
+      id,
+    ],
   );
 
   return result.rows[0] ?? null;

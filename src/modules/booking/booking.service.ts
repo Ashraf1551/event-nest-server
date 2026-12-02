@@ -1,6 +1,5 @@
 import { bookingRepository } from "./booking.repository";
 import AppError from "../../middlewares/AppError";
-import parseId from "../../utils/parseId";
 
 const createBookingIntoDB = async (payload: any, userId: string) => {
   const event_id = payload?.event_id;
@@ -63,9 +62,7 @@ const getUserBookingsFromDB = async (userId: string) => {
 };
 
 const cancelBookingFromDB = async (id: string, userId: string) => {
-  const bookingId = parseId(id);
-
-  const booking = await bookingRepository.findBookingById(bookingId);
+  const booking = await bookingRepository.findBookingById(id);
 
   if (!booking) {
     throw new AppError(404, "Booking not found");
@@ -80,10 +77,13 @@ const cancelBookingFromDB = async (id: string, userId: string) => {
   }
 
   if (new Date(booking.event_date) < new Date()) {
-    throw new AppError(400, "Cannot cancel a booking after the event has started");
+    throw new AppError(
+      400,
+      "Cannot cancel a booking after the event has started",
+    );
   }
 
-  const result = await bookingRepository.updateBookingStatus(bookingId);
+  const result = await bookingRepository.updateBookingStatus(id);
 
   await bookingRepository.restoreAvailableSeats(
     Number(booking.event_id),

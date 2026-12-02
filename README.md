@@ -37,7 +37,7 @@ src/
 │   ├── event/              # event CRUD
 │   └── booking/            # book / list / cancel bookings
 ├── types/                  # shared types (Role, USER_ROLE)
-└── utils/                  # jwt, password, response, parseId helpers
+└── utils/                  # jwt, password, response helpers
 ```
 
 ## Setup

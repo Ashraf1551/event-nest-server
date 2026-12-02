@@ -2,7 +2,6 @@ import type { Request, Response } from "express";
 import { eventService } from "./event.service";
 import sendResponse from "../../utils/sendResponse";
 import sendErrorResponse from "../../utils/sendErrorResponse";
-import parseId from "../../utils/parseId";
 
 const createEvent = async (req: Request, res: Response) => {
   try {
@@ -41,7 +40,7 @@ const getAllEvents = async (req: Request, res: Response) => {
 
 const getSingleEvent = async (req: Request, res: Response) => {
   try {
-    const id = parseId(req.params.id);
+    const id = req.params.id as string;
 
     const result = await eventService.getSingleEventFromDB(id);
 
@@ -58,7 +57,7 @@ const getSingleEvent = async (req: Request, res: Response) => {
 
 const updateSingleEvent = async (req: Request, res: Response) => {
   try {
-    const id = parseId(req.params.id);
+    const id = req.params.id as string;
 
     const result = await eventService.updateSingleEventFromDB(
       req.body,
@@ -79,7 +78,7 @@ const updateSingleEvent = async (req: Request, res: Response) => {
 
 const deleteEvent = async (req: Request, res: Response) => {
   try {
-    const id = parseId(req.params.id);
+    const id = req.params.id as string;
 
     const result = await eventService.deleteEventFromDB(id, req.user?.id);
 
